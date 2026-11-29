@@ -102,7 +102,7 @@ test('bad dates, emails and guest numbers are refused', function () use ($guest,
 
 test('NIC or passport number and email are optional, but checked when given', function () use ($guest, $d, $room) {
     $noId = array_diff_key($guest, ['guestIdNo' => 1, 'guestEmail' => 1]);
-    $anon = B::createBooking($noId + ['room' => 'kitul-canopy-cabin', 'checkIn' => $d(510), 'checkOut' => $d(511)]);
+    $anon = B::createBooking($noId + ['room' => 'kitul-canopy-cabin', 'checkIn' => $d(505), 'checkOut' => $d(506)]);
     eq($anon['guestIdNo'], '');
     eq($anon['guestEmail'], '');
     throws(fn () => B::createBooking(['guestIdNo' => '12'] + $guest + ['room' => 'kitul-canopy-cabin', 'checkIn' => $d(500), 'checkOut' => $d(501)]), '/check the NIC/');

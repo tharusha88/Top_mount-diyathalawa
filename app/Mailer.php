@@ -202,6 +202,7 @@ HTML;
         }
         $rows[] = ['Guests', self::guests($b)];
         if ($extras !== '') $rows[] = ['Extras', $extras];
+        if (!empty($b['discountAmount'])) $rows[] = [self::esc(Discount::describe($b['discountLabel'], $b['discountRate'])), '− ' . self::money($b['discountAmount']) . ' <span style="color:#6b6a5e">(off the room charge)</span>'];
         if (!empty($b['couponDiscount'])) $rows[] = ['Coupon ' . self::esc($b['couponCode']), '− ' . self::money($b['couponDiscount']) . ' <span style="color:#6b6a5e">(off the room charge)</span>'];
         $rows[] = ['Total', '<strong>' . self::money($b['totalAmount']) . '</strong>'];
         $tr = '';

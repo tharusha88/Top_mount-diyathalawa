@@ -230,6 +230,9 @@ final class Docs
             $detail = $l['unit'] ? self::money($l['unit']) . ' × ' . $l['detail'] : $l['detail'];
             $rows .= '<tr><td>' . self::esc($l['label']) . '<span class="sub">' . self::esc($detail) . '</span></td><td class="num">' . self::money($l['amount']) . '</td></tr>';
         }
+        if ($b['discountAmount']) {
+            $rows .= '<tr><td>' . self::esc(Discount::describe($b['discountLabel'], $b['discountRate'])) . '<span class="sub">Off the room charge</span></td><td class="num">− ' . self::money($b['discountAmount']) . '</td></tr>';
+        }
         if ($b['couponDiscount']) {
             $rows .= '<tr><td>Coupon ' . self::esc($b['couponCode']) . '<span class="sub">Off the room charge</span></td><td class="num">− ' . self::money($b['couponDiscount']) . '</td></tr>';
         }
@@ -397,6 +400,7 @@ final class Docs
             $guests = (int) ($x['adults'] ?? 0) || (int) ($x['children'] ?? 0)
                 ? $plural((int) $x['adults'], 'adult') . ((int) ($x['children'] ?? 0) ? ', ' . $plural((int) $x['children'], 'child', 'children') : '') : '';
             $bits = array_filter([$when, $guests, ...($x['extras'] ?? []),
+                !empty($x['discountAmount']) ? Discount::describe((string) ($x['discountLabel'] ?? ''), (int) ($x['discountRate'] ?? 0)) . ' −' . self::money((int) $x['discountAmount']) : '',
                 !empty($x['couponCode']) ? 'coupon ' . $x['couponCode'] . ' −' . self::money((int) $x['couponDiscount']) : '',
                 $multi ? $x['guestName'] . ' · ' . $x['ref'] : $x['ref']], fn ($v) => $v !== '' && $v !== null);
             $rows .= $row('<b>' . self::esc($x['place']) . '</b>', self::esc(implode(' · ', $bits)), '', '', self::money((int) $x['amount']));

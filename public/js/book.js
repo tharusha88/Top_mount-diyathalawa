@@ -156,14 +156,34 @@
     go(n);
   });
 
+  // ---------- the Rate sheet discount (mirrors Discount::on): the room charge, for the nights in its period ----------
+  const DISCOUNT = BOOT.discount || null; // { rate, from, to, label } while the admin has one set
+  function discountOn(base, checkIn, nights, dayOut) {
+    const d = DISCOUNT;
+    const of = dayOut ? 1 : nights;
+    if (!d || !(d.rate > 0) || base <= 0 || !checkIn || !of) return null;
+    let inPeriod = 0;
+    for (let i = 0; i < of; i++) { const night = window.RangeCalendar.addDays(checkIn, i); if (night >= d.from && night <= d.to) inPeriod++; }
+    const amount = inPeriod ? Math.round(base * d.rate / 100 * inPeriod / of) : 0;
+    return amount > 0 ? { rate: d.rate, label: d.label, nights: inPeriod, of, amount } : null;
+  }
+  const discountText = (x) => `${x.label} · ${x.rate}% off${x.of > 1 && x.nights < x.of ? ` · ${x.nights} of ${x.of} nights` : ''}`;
+  /** a room card's price for the stay, with the discount when its nights fall in the period */
+  function stayPrice(unit, n) {
+    const full = unit * n;
+    const x = discountOn(full, state.checkIn, n, false);
+    return `<div class="price${x ? ' price--off' : ''}">${x ? `<s>${money(full)}</s> ` : ''}<b>${money(full - (x ? x.amount : 0))}</b><small>${money(unit)} × ${plural(n, 'night')} · ${esc(planOf(state.plan).name)}</small>${x ? `<small class="price__deal">${esc(discountText(x))}</small>` : ''}</div>`;
+  }
+
   // ---------- price (mirrors Bookings::quote on the server) ----------
   function quote() {
     const lines = [];
-    let units, per;
+    let units, per, nights;
     if (isPerson()) {
       const o = state.pkg;
       if (!o || !datesReady()) return null;
       const n = isDay() ? 1 : countNights(state.checkIn, state.checkOut);
+      nights = n;
       const tail = isDay() ? '' : ` × ${plural(n, 'night')}`;
       if (state.adults) lines.push([o.name, `${money(o.priceAdult)} × ${plural(state.adults, 'adult')}${tail}`, o.priceAdult * state.adults * n, true]);
       if (state.children) lines.push([`${o.name} — children`, `${money(o.priceChild)} × ${plural(state.children, 'child', 'children')}${tail}`, o.priceChild * state.children * n, true]);
@@ -171,6 +191,7 @@
     } else {
       const n = state.checkIn && state.checkOut ? countNights(state.checkIn, state.checkOut) : 0;
       if (!state.rooms.length || !n) return null;
+      nights = n;
       const plan = ` · ${planOf(state.plan).name}`;
       if (state.whole) { const w = wholePrice(state.whole); lines.push([wholeName(state.whole) + plan, `${money(w)} × ${plural(n, 'night')}`, w * n, true]); }
       state.rooms.filter((r) => !inWhole(r)).forEach((r) => lines.push([r.name + plan, `${money(pp(r))} × ${plural(n, 'night')}`, pp(r) * n, true]));
@@ -178,11 +199,13 @@
     }
     if (state.partyArea && !isDay()) lines.push(['Party area', `${money(PRICES.partyArea)} × ${per}`, PRICES.partyArea * units, false]);
     if (state.jblSpeaker) lines.push(['JBL speaker', `${money(PRICES.jblSpeaker)} × ${per}`, PRICES.jblSpeaker * units, false]);
-    // the room charge (the room or the per-person rate) — what a coupon comes off
-    const stay = lines.reduce((sum, l) => sum + (l[3] ? l[2] : 0), 0);
+    // the room charge (the room or the per-person rate): the Rate sheet discount comes off it, then a coupon
+    const gross = lines.reduce((sum, l) => sum + (l[3] ? l[2] : 0), 0);
+    const disc = discountOn(gross, state.checkIn, nights, isDay());
+    const stay = gross - (disc ? disc.amount : 0);
     const c = state.coupon;
     const off = !c ? 0 : c.type === 'percent' ? Math.round((stay * Math.min(100, c.value)) / 100) : Math.min(c.value, stay);
-    return { lines, stay, off, total: lines.reduce((sum, l) => sum + l[2], 0) - off };
+    return { lines, stay, disc, off, total: lines.reduce((sum, l) => sum + l[2], 0) - (disc ? disc.amount : 0) - off };
   }
 
   // ---------- summary ----------
@@ -215,6 +238,7 @@
     $('[data-sum-price]').hidden = !q;
     if (q) {
       $('[data-sum-lines]').innerHTML = q.lines.map(([label, detail, amount]) => `<div class="sum__line"><span>${esc(label)}<small>${esc(detail)}</small></span><span>${money(amount)}</span></div>`).join('')
+        + (q.disc ? `<div class="sum__line sum__line--off"><span>${esc(discountText(q.disc))}<small>Off the room charge</small></span><span>− ${money(q.disc.amount)}</span></div>` : '')
         + (q.off ? `<div class="sum__line sum__line--off"><span>Coupon ${esc(state.coupon.code)}<small>${esc(state.coupon.label)}</small></span><span>− ${money(q.off)}</span></div>` : '');
       $('[data-sum-total]').textContent = money(q.total);
       // the advance, worked out like Bookings::advanceOf (the booking's Booking-setup rule)
@@ -603,7 +627,7 @@
         </div>
         <div class="bk-room__side">
           ${status}
-          ${price ? `<div class="price"><b>${money(price * n)}</b><small>${money(price)} × ${plural(n, 'night')} · ${esc(planName)}</small></div>` : ''}
+          ${price ? stayPrice(price, n) : ''}
           ${can ? `<button class="btn btn--sm ${on ? 'btn--ghost' : 'btn--amber'}" type="button" data-pick="${esc(r.slug)}" aria-pressed="${on}"${on ? ' title="Remove this room"' : ''}>${on ? '✓ Added' : 'Add room'}</button>` : ''}
         </div>
       </article>`;
@@ -620,7 +644,7 @@
       return `<article class="bk-whole${free && price ? '' : ' is-off'}${on ? ' is-selected' : ''}">
         <div><span class="bk-room__type">${esc(c.whole.code || 'Whole')}</span><h3>${esc(wholeName(c))}</h3><p>${esc(note)}</p></div>
         <div class="bk-room__side">
-          ${price ? `<div class="price"><b>${money(price * n)}</b><small>${money(price)} × ${plural(n, 'night')} · ${esc(planName)}</small></div>` : ''}
+          ${price ? stayPrice(price, n) : ''}
           ${free && price ? `<button class="btn btn--sm ${on ? 'btn--ghost' : 'btn--amber'}" type="button" data-whole="${c.id}" aria-pressed="${!!on}">${on ? '✓ Booked whole' : `Book the ${esc(c.whole.label.toLowerCase())}`}</button>` : ''}
         </div>
       </article>`;
@@ -649,7 +673,9 @@
     const others = state.rooms.filter((r) => !inWhole(r));
     $('[data-pick-count]').textContent = state.whole ? `${wholeName(state.whole)}${others.length ? ` + ${others.map((r) => r.name).join(', ')}` : ''}`
       : k === 1 ? state.rooms[0].name : `${k} rooms · ${state.rooms.map((r) => r.name).join(', ')}`;
-    $('[data-pick-detail]').textContent = `Sleeps ${cap} · ${planOf(state.plan).name} · ${money(perNight() * n)} for ${plural(n, 'night')}`
+    const full = perNight() * n;
+    const x = discountOn(full, state.checkIn, n, false); // the Rate sheet discount on these nights
+    $('[data-pick-detail]').textContent = `Sleeps ${cap} · ${planOf(state.plan).name} · ${money(full - (x ? x.amount : 0))} for ${plural(n, 'night')}${x ? ` (${x.rate}% off)` : ''}`
       + (short ? ` · your group is ${groupSize}: add another room` : '');
     bar.classList.toggle('is-short', short);
   }

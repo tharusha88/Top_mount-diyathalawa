@@ -968,6 +968,13 @@
   }));
   io2.observe($('#book')); io2.observe($('.foot'));
 
+  // the social icons on the left edge: in with the contact bar, and aside for the footer, which lists the same profiles
+  const srail = $('.srail');
+  if (srail) {
+    setTimeout(() => srail.classList.add('is-on'), 1400);
+    new IntersectionObserver(es => es.forEach(e => srail.classList.toggle('is-off', e.isIntersecting))).observe($('.foot'));
+  }
+
   /* ================= FOOTER: the time at the resort right now ================= */
   const localTime = $('[data-localtime]');
   if (localTime && window.Intl) {

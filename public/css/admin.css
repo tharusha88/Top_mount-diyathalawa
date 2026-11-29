@@ -797,6 +797,25 @@ td > .fin-barline { display: inline-block; width: 90px; vertical-align: middle; 
 .rs-table thead .rs-move .abtn { color: #fff; }
 .rs-in--move { min-width: 140px; font-size: 0.78rem; }
 .rs-addwhole { margin-top: 6px; font-size: 0.8rem; }
+/* the discount panel: a percentage off every stay for the nights between two dates; each price shows its cost after it */
+.rs-disc { display: grid; gap: 10px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: var(--shadow); }
+.rs-disc.is-on { border-color: rgba(77, 122, 66, 0.45); background: linear-gradient(180deg, #f3f8ec, #fff 70%); }
+.rs-disc__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.rs-disc__head h3 { display: inline-flex; align-items: center; gap: 8px; font-size: 1rem; font-weight: 800; }
+.rs-disc__state { padding: 3px 10px; border-radius: 99px; background: var(--line-2); color: var(--ink-2); font-size: 0.78rem; font-weight: 700; }
+.rs-disc.is-on .rs-disc__state { background: rgba(77, 122, 66, 0.14); color: var(--moss); }
+.ratesheet > * { min-width: 0; }
+/* the fields share a line and wrap when there is no room (never wider than the page) */
+.rs-disc__form { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: flex-end; }
+.rs-disc__form > .fld { flex: 1 1 150px; }
+.rs-disc__form > .fld:first-child { flex: 0 0 110px; }
+.rs-disc__form > .fld:nth-child(2) { flex: 1.4 1 180px; }
+.rs-disc__pct { position: relative; display: block; }
+.rs-disc__pct input { width: 100%; padding-right: 28px; text-align: right; }
+.rs-disc__pct b { position: absolute; right: 11px; top: 50%; transform: translateY(-50%); color: var(--ink-2); font-weight: 800; pointer-events: none; }
+.rs-disc__btns { display: flex; gap: 8px; }
+.rs-disc__note { margin: 0; font-size: 0.78rem; color: var(--ink-2); }
+.rs-net { display: block; margin-top: 1px; padding-right: 8px; font-size: 0.7rem; font-weight: 700; color: var(--moss); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .rs-notes { margin-top: 16px; font-size: 0.78rem; color: var(--ink-2); }
 .rs-notes ul { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 2px; }
 @media print {

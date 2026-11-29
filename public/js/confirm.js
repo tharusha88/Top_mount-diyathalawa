@@ -49,6 +49,7 @@
     if (C.extras.length) rows.push(['Extras', esc(C.extras.join(', '))]);
     $('[data-sum-dl]').innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
     $('[data-sum-lines]').innerHTML = C.lines.map((l) => `<div class="sum__line"><span>${esc(l.label)}${l.detail ? `<small>${esc(l.detail)}</small>` : ''}</span><span>${money(l.amount)}</span></div>`).join('')
+      + (C.discount ? `<div class="sum__line sum__line--off"><span>${esc(C.discount.label)}</span><span>− ${money(C.discount.amount)}</span></div>` : '')
       + (C.couponDiscount ? `<div class="sum__line sum__line--off"><span>Coupon ${esc(C.couponCode)}</span><span>− ${money(C.couponDiscount)}</span></div>` : '');
     $('[data-sum-total]').textContent = money(C.total);
     const due = $('[data-sum-due]');

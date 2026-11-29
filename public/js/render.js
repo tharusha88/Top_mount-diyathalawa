@@ -54,6 +54,28 @@
     if (!ct.socials || !ct.socials.length) { (el.closest('[data-optional]') || el).remove(); return; }
     el.innerHTML = ct.socials.map(s => `<a href="${esc(s.href)}" target="_blank" rel="noopener">${esc(s.label)} ${ext}</a>`).join('');
   });
+  // the round icons on the left edge: only profiles with an icon (a symbol in index.html's icon set)
+  $$('[data-contact="social-icons"]').forEach(el => {
+    const list = (ct.socials || []).filter(s => s.icon);
+    if (!list.length) { el.remove(); return; }
+    el.innerHTML = list.map(s => `<a class="srail__btn srail__btn--${String(s.icon).toLowerCase().replace(/[^a-z]/g, '')}" href="${esc(s.href)}" target="_blank" rel="noopener" aria-label="${esc(s.label)} (opens in a new tab)"><svg aria-hidden="true"><use href="#i-${esc(s.icon)}"/></svg></a>`).join('');
+  });
+
+  /* ---------- the hero's offer: left out once its `until` day has ended (resort time, UTC+5:30) ---------- */
+  const offer = C.offer;
+  const offerOn = !!(offer && offer.deal) && !(/^\d{4}-\d{2}-\d{2}$/.test(offer.until || '') && Date.now() > Date.parse(`${offer.until}T23:59:59+05:30`));
+  $$('[data-render="offer"]').forEach(el => {
+    if (!offerOn) { el.remove(); return; }
+    const theme = String(offer.theme || '').replace(/[^a-z]/gi, '').toLowerCase(); // e.g. christmas: the seasonal art
+    if (theme) el.classList.add(`hero__offer--${theme}`);
+    el.innerHTML = `<a class="hoffer" href="${esc(offer.href || '/book?go=rooms')}">`
+      + `<span class="hoffer__when">${esc(offer.when || '')}</span>`
+      + '<span class="hoffer__orn" aria-hidden="true"></span>'
+      + `<b class="hoffer__deal">${esc(offer.deal).replace(/%$/, '<small>%</small>')}</b> `
+      + `<span class="hoffer__tail">${esc(offer.tail || '')}</span>`
+      + `<span class="hoffer__text">${esc(offer.text || '')}</span>`
+      + `<span class="hoffer__cta"><span>${esc(offer.cta || '')}</span> <svg class="i-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-5.5-6 6 6-6 6"/></svg></span></a>`;
+  });
 
   /* ---------- highlights: expanding photo panels at the end of the estate intro ---------- */
   const hls = C.highlights || [];

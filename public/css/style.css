@@ -283,6 +283,118 @@ figure > .pic, figure > .frame { height: 100%; }
 .hero__lede { max-width: 31em; margin-top: clamp(18px, 3vh, 30px); font-size: var(--fs-lede); line-height: 1.55; color: rgb(247 245 239 / .9); }
 .hero__ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: clamp(24px, 4vh, 40px); }
 
+/* the offer (content.js), as an ivory invitation: a small tag above the kicker on phones and
+   tablets, a card at the hero's right from 1100px. Hairline brass frame, pine serif numerals. */
+.hero__offer { position: relative; width: fit-content; max-width: 100%; margin-bottom: clamp(16px, 2.6vh, 26px); }
+.hoffer {
+  --frame: rgb(179 139 93 / .5);
+  position: relative; z-index: 1; isolation: isolate; max-width: 100%;
+  display: inline-grid; grid-template-columns: auto auto auto; grid-template-areas: "deal tail cta" "deal when cta";
+  align-items: center; column-gap: 14px; row-gap: 3px;
+  padding: 9px 18px 9px 16px; border-radius: 12px; color: var(--ink);
+  background: rgb(247 245 239 / .95);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .7), 0 26px 50px -26px rgb(10 18 12 / .75);
+  backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  transition: transform .5s var(--ease), box-shadow .5s var(--ease);
+}
+/* the inner hairline frame */
+.hoffer::before { content: ''; position: absolute; inset: 4px; z-index: -1; border: 1px solid var(--frame); border-radius: 8px; pointer-events: none; transition: border-color .5s var(--ease); }
+.hoffer:hover { transform: translateY(-2px); box-shadow: inset 0 1px 0 rgb(255 255 255 / .7), 0 34px 60px -28px rgb(10 18 12 / .85); }
+.hoffer:hover::before { border-color: var(--brass); }
+.hoffer:focus-visible { outline: 2px solid var(--brass-light); outline-offset: 4px; }
+.hoffer__deal {
+  grid-area: deal; display: flex; align-items: flex-start; padding-right: 14px; border-right: 1px solid var(--frame);
+  font: 300 2.3rem/1 var(--serif); letter-spacing: -.02em; color: var(--pine-deep);
+}
+.hoffer__deal small { margin: .12em 0 0 .04em; font-size: .5em; font-style: italic; color: var(--brass-ink); }
+.hoffer__tail { grid-area: tail; align-self: end; font: 700 .6rem/1.2 var(--sans); letter-spacing: .24em; text-transform: uppercase; color: var(--brass-ink); }
+.hoffer__when { grid-area: when; align-self: start; font: italic 400 1.06rem/1.1 var(--serif); color: var(--pine-deep); }
+.hoffer__orn, .hoffer__text, .hoffer__cta > span { display: none; }
+.hoffer__cta { grid-area: cta; display: inline-flex; color: var(--pine); }
+.hoffer__cta .i-arrow { width: 16px; height: 16px; }
+.hoffer:hover .i-arrow { transform: translateX(3px); }
+/* short upright phones: the offer, title and three buttons fill the screen, so the lede gives way
+   (otherwise the buttons run into the scroll cue, as the last one already did on a 375 × 667 screen) */
+@media (max-width: 599px) and (orientation: portrait) and (max-height: 799px) {
+  .hero__lede { display: none; }
+  .hero__offer { margin-bottom: 12px; }
+  .hoffer { padding-block: 7px; }
+  .hoffer__deal { font-size: 2.05rem; }
+}
+@media (min-width: 1100px) {
+  .hero__inner { max-width: none; } /* so the card can reach the right margin, under the nav's Book now */
+  .hero__offer { position: absolute; right: 0; bottom: 0; width: clamp(270px, 22vw, 312px); margin: 0; }
+  .hoffer {
+    display: flex; flex-direction: column; align-items: center; width: 100%;
+    padding: 30px 28px 28px; border-radius: 16px; text-align: center;
+  }
+  .hoffer::before { inset: 8px; border-radius: 9px; }
+  .hoffer > * { align-self: center; } /* the tag's two-row alignment doesn't apply to the card */
+  .hoffer__when { order: 0; font: 700 .6rem/1 var(--sans); letter-spacing: .32em; text-transform: uppercase; color: var(--brass-ink); }
+  /* a hairline either side of a small diamond */
+  .hoffer__orn {
+    order: 1; display: block; position: relative; width: 112px; height: 7px; margin-top: 14px;
+    background: linear-gradient(var(--frame), var(--frame)) left center / 46px 1px no-repeat, linear-gradient(var(--frame), var(--frame)) right center / 46px 1px no-repeat;
+  }
+  .hoffer__orn::before { content: ''; position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; border: 1px solid var(--brass); transform: translate(-50%, -50%) rotate(45deg); }
+  .hoffer__deal { order: 2; margin-top: 12px; padding: 0; border: 0; font-size: clamp(4.4rem, 2.6rem + 2.6vw, 5.6rem); line-height: .9; }
+  .hoffer__tail { order: 3; margin-top: 4px; font: italic 400 1.45rem/1.15 var(--serif); letter-spacing: 0; text-transform: none; color: var(--pine-deep); }
+  .hoffer__text { order: 4; display: block; max-width: 22em; margin-top: 14px; font-size: .86rem; line-height: 1.6; color: var(--ink-soft); }
+  .hoffer__cta {
+    order: 5; align-items: center; gap: 10px; margin-top: 18px; padding-bottom: 6px;
+    font: 700 .64rem/1 var(--sans); letter-spacing: .22em; text-transform: uppercase; color: var(--pine-deep);
+    background: linear-gradient(var(--brass), var(--brass)) left bottom / 100% 1px no-repeat;
+  }
+  .hoffer__cta > span { display: inline; }
+  .hoffer__cta .i-arrow { width: 14px; height: 14px; }
+}
+
+/* the Christmas look (offer.theme = 'christmas'): an evergreen card lettered in gold, with a fir wreath
+   strung with lights around the figure and slow snow (wide screens); an evergreen tag with a gold-edged
+   holly sprig pinned to its corner (phones, tablets); gold glints at the corner. Art: public/assets/seasonal, drawn by tools/seasonal-art.mjs */
+.hero__offer--christmas {
+  --gold: #E2C690; --gold-soft: rgb(226 198 144 / .5);
+  --gold-foil: linear-gradient(180deg, #FBEFD2 0%, #E8CF9C 42%, #B38B5D 100%);
+  --evergreen: radial-gradient(130% 90% at 50% 0%, #2E5C45 0%, #1C3C2C 55%, #11261B 100%);
+}
+.hero__offer--christmas::before, .hero__offer--christmas::after { content: ''; position: absolute; z-index: 2; pointer-events: none; background: no-repeat center / contain; }
+.hero__offer--christmas::before { width: 42px; height: 18px; top: -8px; right: -13px; transform: rotate(-20deg); background-image: url(../assets/seasonal/holly.svg); }
+.hero__offer--christmas::after { width: 117px; height: 85px; top: -34px; right: -46px; background-image: url(../assets/seasonal/glints.svg); }
+.hero__offer--christmas .hoffer {
+  --frame: var(--gold-soft); color: var(--ivory); background: var(--evergreen);
+  box-shadow: 0 0 0 1px rgb(226 198 144 / .4), inset 0 1px 0 rgb(255 255 255 / .08), 0 30px 60px -28px rgb(5 12 8 / .9);
+}
+.hero__offer--christmas .hoffer:hover { box-shadow: 0 0 0 1px var(--gold), inset 0 1px 0 rgb(255 255 255 / .08), 0 34px 64px -28px rgb(5 12 8 / .95); }
+.hero__offer--christmas .hoffer:hover::before { border-color: var(--gold); }
+.hero__offer--christmas .hoffer__deal { color: transparent; background: var(--gold-foil); -webkit-background-clip: text; background-clip: text; }
+.hero__offer--christmas .hoffer__deal small { color: var(--gold); }
+.hero__offer--christmas .hoffer__tail { color: var(--gold); }
+.hero__offer--christmas .hoffer__when { color: var(--ivory); }
+.hero__offer--christmas .hoffer__cta { color: var(--gold); }
+@media (min-width: 1100px) {
+  .hero__offer--christmas::before { display: none; }
+  .hero__offer--christmas::after { width: 180px; height: 130px; top: -50px; right: -60px; }
+  .hero__offer--christmas .hoffer { background: url(../assets/seasonal/snow.svg) center / cover no-repeat, var(--evergreen); padding-bottom: 30px; }
+  .hero__offer--christmas .hoffer__when { color: var(--gold); }
+  .hero__offer--christmas .hoffer__orn { display: none; }
+  /* the figure inside the wreath */
+  .hero__offer--christmas .hoffer__deal { position: relative; margin: 52px 0 46px; font-size: 4.5rem; }
+  .hero__offer--christmas .hoffer__deal::before {
+    content: ''; position: absolute; left: 50%; top: 50%; z-index: -1; width: 182px; height: 182px; transform: translate(-50%, -50%);
+    background: url(../assets/seasonal/wreath.svg) center / contain no-repeat;
+  }
+  .hero__offer--christmas .hoffer__tail { color: var(--ivory); }
+  .hero__offer--christmas .hoffer__text { margin-top: 16px; padding-top: 16px; border-top: 1px solid rgb(226 198 144 / .3); color: rgb(247 245 239 / .8); }
+  .hero__offer--christmas .hoffer__cta { color: var(--gold); background-image: linear-gradient(var(--gold-soft), var(--gold-soft)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero__offer--christmas::after { background-image: url(../assets/seasonal/glints-still.svg); }
+}
+@media (prefers-reduced-motion: reduce) and (min-width: 1100px) {
+  .hero__offer--christmas .hoffer { background: var(--evergreen); }
+  .hero__offer--christmas .hoffer__deal::before { background-image: url(../assets/seasonal/wreath-still.svg); }
+}
+
 /* phones held upright: start the copy just under the nav instead of pinning it to the
    bottom, so tall screens don't open a large empty gap above the title. The scrim
    moves its weight to the top to keep the text readable over the video. */
@@ -998,6 +1110,42 @@ figure > .pic, figure > .frame { height: 100%; }
 @media (max-width: 899px) {
   .hero__foot { bottom: calc(92px + env(safe-area-inset-bottom)); }
 }
+
+/* ======================= SOCIAL ICONS ======================= */
+/* Round profile icons fixed to the left edge, halfway down. They fade in once the hero has
+   opened (main.js adds .is-on), and step aside for the footer (which lists the same profiles) and the menu. */
+.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.srail {
+  position: fixed; left: clamp(6px, 1vw, 18px); top: 50%; z-index: 45; /* inside the page margin from 1280px wide */
+  display: flex; flex-direction: column; gap: 7px;
+  opacity: 0; visibility: hidden; transform: translate(-14px, -50%);
+  transition: opacity .6s var(--ease), transform .6s var(--ease), visibility 0s .6s;
+}
+.srail.is-on { opacity: 1; visibility: visible; transform: translate(0, -50%); transition-delay: 0s; }
+.srail.is-on.is-off, .menu-open .srail.is-on { opacity: 0; visibility: hidden; transform: translate(-14px, -50%); transition-delay: 0s, 0s, .6s; }
+.srail__btn {
+  display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
+  color: var(--ivory); background: var(--brand, rgb(30 58 44 / .72)); /* --brand: the network's own colour, below */
+  box-shadow: 0 0 0 1px rgb(247 245 239 / .2), 0 14px 30px -14px rgb(18 28 22 / .7);
+  backdrop-filter: blur(12px) saturate(1.3); -webkit-backdrop-filter: blur(12px) saturate(1.3);
+  transition: background .35s var(--ease), box-shadow .35s var(--ease), transform .35s var(--ease), filter .35s var(--ease);
+}
+.srail__btn svg { width: 16px; height: 16px; fill: currentColor; }
+.srail__btn:hover { background: var(--brand, var(--pine)); box-shadow: 0 0 0 1px var(--brass-light), 0 14px 30px -14px rgb(18 28 22 / .7); transform: translateX(3px); filter: brightness(1.08); }
+.srail__btn:focus-visible { outline: 2px solid var(--brass-light); outline-offset: 3px; }
+@media (max-width: 599px) {
+  .srail { gap: 6px; }
+  .srail__btn { width: 32px; height: 32px; }
+  .srail__btn svg { width: 14px; height: 14px; }
+}
+/* each network in its own colours: Facebook's blue disc with a white f (its icon is the disc, so it fills
+   the button), Instagram's gradient, TikTok's black with the cyan and red offset outline */
+.srail__btn--facebook { --brand: #fff; overflow: hidden; }
+.srail__btn--facebook svg { width: 100%; height: 100%; fill: #1877F2; transform: scale(1.04); }
+.srail__btn--instagram { --brand: radial-gradient(circle at 30% 107%, #FDF497 0%, #FDF497 5%, #FD5949 45%, #D6249F 60%, #285AEB 90%); color: #fff; }
+.srail__btn--tiktok { --brand: #010101; color: #fff; }
+.srail__btn--tiktok svg { filter: drop-shadow(-1.3px -1.1px 0 #25F4EE) drop-shadow(1.3px 1.1px 0 #FE2C55); }
+@media (prefers-reduced-motion: reduce) { .srail, .srail__btn { transition: none; } }
 
 /* ======================= LIGHTBOX ======================= */
 .lb, .film { position: fixed; inset: 0; z-index: 100; color: var(--ivory); }

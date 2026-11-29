@@ -41,6 +41,11 @@ final class Settings
         'reminder_payment_days' => '1',         // pending reservation: remind this many days before the hold date (0 = off)
         'reminders_last_run' => '',             // when the website last checked for reminders to send (YYYY-MM-DD HH)
         'ical_token' => '',                    // secret part of the Google Calendar link (made on first use)
+        // the discount off every stay (Discount.php, Admin → Rate sheet)
+        'discount_rate' => '0',                 // % off the room charge (0 = none)
+        'discount_from' => '',                  // YYYY-MM-DD: the first night it covers
+        'discount_to' => '',                    // YYYY-MM-DD: the last night it covers
+        'discount_label' => '',                 // its name on prices and invoices ('' = "Discount")
         // the website's chatbot (Chatbot.php, Admin → Chatbot)
         'chat_web_on' => '0',                   // show the chat window on the website
         'chat_greeting' => '',                  // its first message ('' = a standard welcome)

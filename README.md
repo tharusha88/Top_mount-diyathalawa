@@ -252,8 +252,6 @@ softer, blockier footage: this drone video is dense foliage, which needs bitrate
 
 - **Guest reviews:** `reviews` in `public/js/data/content.js` is empty on purpose. The
   section stays hidden until real, verified reviews are added there.
-- **Social links:** `contact.socials` is empty. The footer's "Follow" column
-  appears once a link is added.
 - **WhatsApp:** the hotline number, as in the resort's other site build. Change it in
   Admin → Website if that number isn't on WhatsApp.
 - **Possible stock photos:** `campfire` and `bbq` (from the old site's

@@ -152,6 +152,9 @@ CREATE TABLE IF NOT EXISTS bookings (
   rate_child       INT NULL COMMENT 'agreed per-person rate for a child (NULL = the option price)',
   coupon_code      VARCHAR(40) COLLATE utf8mb4_bin NOT NULL DEFAULT '' COMMENT 'coupon used when booking',
   coupon_discount  INT NOT NULL DEFAULT 0 COMMENT 'taken off the stay price (already out of total_amount)',
+  discount_rate    INT NOT NULL DEFAULT 0 COMMENT 'the Rate sheet discount it was booked with, % (0 = none)',
+  discount_label   VARCHAR(60) NOT NULL DEFAULT '' COMMENT 'that discount''s name',
+  discount_amount  INT NOT NULL DEFAULT 0 COMMENT 'taken off the room charge by it (already out of total_amount)',
   commission_type  VARCHAR(10) COLLATE utf8mb4_bin NOT NULL DEFAULT '' COMMENT 'percent|amount, empty = none',
   commission_value INT NOT NULL DEFAULT 0,
   commission_to    VARCHAR(120) NOT NULL DEFAULT '' COMMENT 'the agent or website that takes the commission',
@@ -545,6 +548,9 @@ CREATE TABLE IF NOT EXISTS bookings (
   rate_child       INTEGER,
   coupon_code      TEXT NOT NULL DEFAULT '',         -- coupon used when booking
   coupon_discount  INTEGER NOT NULL DEFAULT 0,       -- taken off the stay price (already out of total_amount)
+  discount_rate    INTEGER NOT NULL DEFAULT 0,       -- the Rate sheet discount it was booked with, % (0 = none)
+  discount_label   TEXT NOT NULL DEFAULT '',         -- that discount's name
+  discount_amount  INTEGER NOT NULL DEFAULT 0,       -- taken off the room charge by it (already out of total_amount)
   commission_type  TEXT NOT NULL DEFAULT '',         -- percent|amount, '' = none
   commission_value INTEGER NOT NULL DEFAULT 0,
   commission_to    TEXT NOT NULL DEFAULT '',         -- the agent or website that takes it
@@ -859,6 +865,7 @@ SQL;
         if ($ver < 12) self::migrateV12();
         if ($ver < 13) self::migrateV13();
         if ($ver < 14) self::migrateV14();
+        if ($ver < 15) self::migrateV15();
     }
 
     private static function setSchemaVersion(int $v): void
@@ -1050,7 +1057,7 @@ SQL;
             self::$pdo->exec("ALTER TABLE bookings ADD COLUMN package_name TEXT NOT NULL DEFAULT ''");
         }
         // version 5 and 6 columns (before the schema below, which indexes some of them)
-        foreach (array_merge_recursive(self::V5_COLUMNS, self::V6_COLUMNS, self::V9_COLUMNS, self::V11_COLUMNS, self::V12_COLUMNS, self::V13_COLUMNS) as $table => $list) {
+        foreach (array_merge_recursive(self::V5_COLUMNS, self::V6_COLUMNS, self::V9_COLUMNS, self::V11_COLUMNS, self::V12_COLUMNS, self::V13_COLUMNS, self::V15_COLUMNS) as $table => $list) {
             $have = $cols($table);
             if (!$have) continue; // a new database: the schema creates the table whole
             foreach ($list as $col => [$sqliteDef]) if (!in_array($col, $have, true)) self::$pdo->exec("ALTER TABLE $table ADD COLUMN $col $sqliteDef");
@@ -1265,6 +1272,29 @@ SQL;
         if (self::$driver === 'mysql') self::createMysqlTables(); // adds booking_slips
         self::setSchemaVersion(14);
         error_log('[db] guests can upload their payment slip');
+    }
+
+    /** Version 15: each booking keeps the Rate sheet discount it was booked with (Discount.php). [sqlite, mysql] */
+    private const V15_COLUMNS = [
+        'bookings' => [
+            'discount_rate' => ['INTEGER NOT NULL DEFAULT 0', "INT NOT NULL DEFAULT 0 COMMENT 'the Rate sheet discount it was booked with, % (0 = none)' AFTER coupon_discount"],
+            'discount_label' => ["TEXT NOT NULL DEFAULT ''", "VARCHAR(60) NOT NULL DEFAULT '' COMMENT 'that discount''s name' AFTER discount_rate"],
+            'discount_amount' => ['INTEGER NOT NULL DEFAULT 0', "INT NOT NULL DEFAULT 0 COMMENT 'taken off the room charge by it (already out of total_amount)' AFTER discount_label"],
+        ],
+    ];
+
+    private static function migrateV15(): void
+    {
+        if (self::$driver === 'mysql') {
+            foreach (self::V15_COLUMNS as $table => $list) {
+                $have = array_column(self::$pdo->query("SHOW COLUMNS FROM $table")->fetchAll(), 'Field');
+                $add = [];
+                foreach ($list as $col => [, $mysqlDef]) if (!in_array($col, $have, true)) $add[] = "ADD COLUMN $col $mysqlDef";
+                if ($add) self::$pdo->exec("ALTER TABLE $table " . implode(', ', $add));
+            }
+        }
+        self::setSchemaVersion(15);
+        error_log('[db] bookings keep the Rate sheet discount');
     }
 
     /**

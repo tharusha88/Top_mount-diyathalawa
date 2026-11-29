@@ -3,16 +3,78 @@
    price per night for each meal plan (RO room only, BB bed & breakfast, HB half board, FB full
    board), and the bold whole-villa row (every room of the category together, at one price). The
    website's booking page, home page rates and every new booking use these prices. Save writes the
-   whole sheet at once. admin.js creates this with its helpers. */
+   whole sheet at once. The Discount panel above it sets a percentage off every stay's room charge
+   for the nights between two dates (Discount.php); each price then shows what it costs after it.
+   admin.js creates this with its helpers. */
 window.YDRATES = function (h) {
   'use strict';
-  const { $, $$, esc, icon, api, toast, setHead, view, currency, askDialog, confirmBox } = h;
+  const { $, $$, esc, icon, money, api, toast, setHead, view, currency, askDialog, confirmBox } = h;
   const PLAN_HEAD = { RO: 'RO (Room Only)', BB: 'BB (Bed & Breakfast)', HB: 'HB (Half Board)', FB: 'FB (Full Board)' };
   let SHEET = null; // {categories, uncategorised, mealPlans}
   let dirty = false;
 
   const plans = () => (SHEET && SHEET.mealPlans.length ? SHEET.mealPlans : [{ code: 'RO', name: 'Room only' }, { code: 'BB', name: 'Bed & breakfast' }, { code: 'HB', name: 'Half board' }, { code: 'FB', name: 'Full board' }]);
-  const priceInputs = (prices, name) => plans().map((p) => `<td class="rs-num"><input class="rs-in rs-in--price" type="number" min="0" step="100" inputmode="numeric" name="${name}-${p.code}" data-plan="${p.code}" value="${Number((prices || {})[p.code]) || 0}" aria-label="${esc(p.name)} price"></td>`).join('');
+  const priceInputs = (prices, name) => plans().map((p) => `<td class="rs-num"><input class="rs-in rs-in--price" type="number" min="0" step="100" inputmode="numeric" name="${name}-${p.code}" data-plan="${p.code}" value="${Number((prices || {})[p.code]) || 0}" aria-label="${esc(p.name)} price"><small class="rs-net no-print" data-net hidden></small></td>`).join('');
+
+  // ---------- the discount: a percentage off every stay's room charge, for the nights between two dates ----------
+  const fdate = (d) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+  const disc = () => (SHEET && SHEET.discount) || { rate: 0, from: '', to: '', label: '' };
+  const discText = (d) => (d.rate > 0 ? `${d.label} · ${d.rate}% off nights from ${fdate(d.from)} to ${fdate(d.to)}` : '');
+  function discPanel() {
+    const d = disc();
+    return `<section class="rs-disc no-print${d.rate > 0 ? ' is-on' : ''}" data-disc>
+      <div class="rs-disc__head">
+        <h3>${icon('a-tag', 16)}Discount</h3>
+        <span class="rs-disc__state" data-disc-state>${d.rate > 0 ? `On: ${esc(discText(d))}` : 'Off'}</span>
+      </div>
+      <form class="rs-disc__form" data-disc-form novalidate>
+        <label class="fld"><span>Discount</span><span class="rs-disc__pct"><input type="number" name="rate" min="0" max="90" step="1" inputmode="numeric" value="${d.rate || ''}" placeholder="0"><b>%</b></span></label>
+        <label class="fld"><span>Name on prices</span><input name="label" maxlength="60" value="${esc(d.rate > 0 || d.label !== 'Discount' ? d.label : '')}" placeholder="e.g. Christmas offer"></label>
+        <label class="fld"><span>First night</span><input type="date" name="from" value="${esc(d.from)}"></label>
+        <label class="fld"><span>Last night</span><input type="date" name="to" value="${esc(d.to)}"></label>
+        <div class="rs-disc__btns">
+          <button type="submit" class="abtn abtn--primary">Save discount</button>
+          ${d.rate > 0 ? '<button type="button" class="abtn abtn--ghost" data-disc-off>Turn off</button>' : ''}
+        </div>
+      </form>
+      <p class="rs-disc__note">Comes off the room charge of every booking (website and admin) for the nights between these dates, and the prices below show what they cost after it. Rates agreed with a guest, the party area and the JBL speaker are not discounted. Bookings already made keep their price.</p>
+    </section>`;
+  }
+
+  /** each price's cost after the discount (the rate being typed in the panel, else the saved one) */
+  function paintNet() {
+    const f = $('[data-disc-form]', view);
+    const typed = f ? Math.round(Number(f.rate.value)) : NaN;
+    const rate = Number.isFinite(typed) && typed >= 0 && typed <= 90 ? typed : disc().rate;
+    $$('.rs-in--price', view).forEach((inp) => {
+      const out = inp.nextElementSibling;
+      const v = Number(inp.value);
+      if (!out) return;
+      out.hidden = !(rate > 0 && v > 0);
+      if (!out.hidden) { out.textContent = money(Math.round(v * (100 - rate) / 100)); out.title = `After ${rate}% off`; }
+    });
+  }
+
+  async function saveDiscount(off) {
+    const f = $('[data-disc-form]', view);
+    const body = off ? { rate: 0, label: f.label.value, from: '', to: '' } : { rate: f.rate.value, label: f.label.value, from: f.from.value, to: f.to.value };
+    $$('button', f).forEach((b) => { b.disabled = true; });
+    try {
+      const r = await api('/rates/discount', { method: 'PUT', body });
+      SHEET.discount = r.discount;
+      $('[data-disc]', view).outerHTML = discPanel();
+      paintNotes();
+      paintNet();
+      toast(r.discount.rate > 0 ? `Discount saved: ${discText(r.discount)}` : 'Discount turned off');
+    } catch (ex) { toast(ex.message, true); $$('button', f).forEach((b) => { b.disabled = false; }); }
+  }
+
+  /** the printed sheet says when its prices are discounted */
+  function paintNotes() {
+    const li = $('[data-disc-note]', view);
+    const d = disc();
+    if (li) { li.hidden = !(d.rate > 0); li.textContent = d.rate > 0 ? `${discText(d)}: it comes off the room rates above for those nights.` : ''; }
+  }
   const catOptions = (sel) => SHEET.categories.map((c) => `<option value="${c.id}" ${c.id === sel ? 'selected' : ''}>${esc(c.name)}</option>`).join('') + `<option value="" ${sel === null ? 'selected' : ''}>— no category —</option>`;
 
   function roomRow(r) {
@@ -65,6 +127,7 @@ window.YDRATES = function (h) {
           <button type="button" class="abtn abtn--primary" data-rs-save>Save rate sheet</button>
         </div>
       </div>
+      ${discPanel()}
       <div class="rs-sheet">
         <header class="rs-banner"><h2>${esc((h.me() && h.me().siteName) || 'Top Mountain Resort')}</h2><p>Room rate sheet</p></header>
         <p class="rs-tariff">Tariff effective until further notice. Rates are per room, per night, in ${esc(currency())}.</p>
@@ -75,12 +138,15 @@ window.YDRATES = function (h) {
             <li>${plans().map((p) => `${esc(p.code)}: ${esc(p.name)}`).join(' | ')}</li>
             <li>Rates are per room, per night, inclusive of all applicable taxes.</li>
             <li>Bold rows are group / whole-villa bookings: every room of that category together, at one price.</li>
+            <li data-disc-note hidden></li>
             <li class="no-print">A price of 0 means that meal plan isn't offered for that room. Photos, descriptions and whether a room can be booked on the website are on the <a href="#/rooms">Rooms</a> page.</li>
           </ul>
         </div>
       </div>
     </div>`;
     setDirty(false);
+    paintNotes();
+    paintNet();
   }
 
   function setDirty(on) {
@@ -130,7 +196,11 @@ window.YDRATES = function (h) {
     setHead('Rate sheet', 'Room categories, room types and the price per night for each meal plan. The website and new bookings use these prices.');
     SHEET = await api('/rates');
     render();
-    view.oninput = (e) => { if (e.target.closest('[data-rs-form]')) setDirty(true); };
+    view.oninput = (e) => {
+      if (e.target.closest('[data-rs-form]')) setDirty(true);
+      if (e.target.closest('[data-rs-form]') || e.target.name === 'rate') paintNet(); // prices after the discount, as typed
+    };
+    view.onsubmit = (e) => { if (e.target.closest('[data-disc-form]')) { e.preventDefault(); saveDiscount(false); } };
     view.onchange = (e) => {
       // moving a room to another category moves its row there
       if (e.target.name !== 'categoryId') return;
@@ -142,6 +212,7 @@ window.YDRATES = function (h) {
     };
     view.onclick = async (e) => {
       if (e.target.closest('[data-rs-save]')) { save(); return; }
+      if (e.target.closest('[data-disc-off]')) { saveDiscount(true); return; }
       if (e.target.closest('[data-rs-print]')) { window.print(); return; }
       const on = e.target.closest('[data-whole-on]');
       if (on) {

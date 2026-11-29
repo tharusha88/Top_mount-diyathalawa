@@ -213,15 +213,15 @@ final class App
             if ($pkg['kind'] === 'day') {
                 Bookings::validateDayOut($req->q('checkIn'));
                 Closures::assertOpen($req->q('checkIn'), Bookings::addDays($req->q('checkIn'), 1), 'day_out');
-                $q = Bookings::quote('day_out', null, $pkg, 0, $adults, $children, false, false);
-                $res->json(['available' => true, 'nights' => 0, 'total' => $q['total'], 'lines' => $q['lines']]);
+                $q = Bookings::quote('day_out', null, $pkg, 0, $adults, $children, false, false, [], [], 'RO', null, $req->q('checkIn'));
+                $res->json(['available' => true, 'nights' => 0, 'total' => $q['total'], 'lines' => $q['lines'], 'discount' => $q['discount']]);
                 return true;
             }
             $nights = Bookings::validateStay($req->q('checkIn'), $req->q('checkOut'));
             Closures::assertOpen($req->q('checkIn'), $req->q('checkOut'));
             $group = Bookings::checkGroup($req->q('checkIn'), $req->q('checkOut'), $adults + $children);
-            $q = Bookings::quote('per_person', null, $pkg, $nights, $adults, $children, false, false);
-            $res->json(['available' => $group['available'], 'nights' => $nights, 'total' => $q['total'], 'lines' => $q['lines'],
+            $q = Bookings::quote('per_person', null, $pkg, $nights, $adults, $children, false, false, [], [], 'RO', null, $req->q('checkIn'));
+            $res->json(['available' => $group['available'], 'nights' => $nights, 'total' => $q['total'], 'lines' => $q['lines'], 'discount' => $q['discount'],
                 'partyArea' => Bookings::partyAreaStatus($req->q('checkIn'), $req->q('checkOut'))]);
             return true;
         }
@@ -253,7 +253,8 @@ final class App
             $adults = $kind === 'room' ? 0 : max(1, min(Bookings::MAX_GROUP_ADULTS, Js::parseInt($req->q('adults')) ?: 1));
             $children = $kind === 'room' ? 0 : max(0, min(Bookings::MAX_GROUP_CHILDREN, Js::parseInt($req->q('children')) ?: 0));
             [$plan, $whole] = $kind === 'room' ? self::planQuery($req) : ['RO', null];
-            $q = Bookings::quote($kind, $room, $pkg, $nights, $adults, $children, false, false, [], $rooms, $plan, $whole);
+            // the coupon comes off the room charge after the Rate sheet discount
+            $q = Bookings::quote($kind, $room, $pkg, $nights, $adults, $children, false, false, [], $rooms, $plan, $whole, $req->q('checkIn'));
             $c = Coupons::check($req->q('code'), $q['stay']);
             $res->json(['coupon' => ['code' => $c['code'], 'label' => $c['label'], 'type' => $c['type'], 'value' => $c['value'], 'discount' => $c['discount']]]);
             return true;
@@ -292,6 +293,9 @@ final class App
                 'totalAmount' => $b['totalAmount'],
                 'couponCode' => $b['couponCode'],
                 'couponDiscount' => $b['couponDiscount'],
+                'discountRate' => $b['discountRate'],
+                'discountLabel' => $b['discountLabel'],
+                'discountAmount' => $b['discountAmount'],
                 'holdUntil' => $b['holdUntil'],
                 'invoiceUrl' => Docs::invoiceUrl($b), // their own invoice, to view or print
                 'guestName' => $b['guestName'],
@@ -615,8 +619,10 @@ final class App
             return;
         }
         // ---------- the rate sheet: room categories, and each room's type, guests and price per meal plan ----------
-        if ($get && self::route('/rates', $p)) { $res->json(Bookings::rateSheet()); return; }
-        if ($m === 'PUT' && self::route('/rates', $p)) { $res->json(Bookings::saveRateSheet($body)); return; }
+        if ($get && self::route('/rates', $p)) { $res->json(Bookings::rateSheet() + ['discount' => Discount::get()]); return; }
+        if ($m === 'PUT' && self::route('/rates', $p)) { $res->json(Bookings::saveRateSheet($body) + ['discount' => Discount::get()]); return; }
+        // the discount off every stay in a period (Discount.php)
+        if ($m === 'PUT' && self::route('/rates/discount', $p)) { $res->json(['discount' => Discount::save($body)]); return; }
         if ($m === 'POST' && self::route('/categories', $p)) { $res->json(['category' => Bookings::saveCategory(null, $body)], 201); return; }
         if ($m === 'DELETE' && self::route('/categories/:id', $p, $params)) { Bookings::deleteCategory($params['id']); $res->json(['ok' => true]); return; }
         if ($m === 'PATCH' && self::route('/rooms/:id', $p, $params)) {
@@ -689,7 +695,7 @@ final class App
                 'commissionAmount' => $b['commission']['amount'], 'commissionTo' => $b['commission']['to']] + $b,
                 Bookings::listBookings(array_merge($req->query, ['limit' => 2000])));
             $cols = ['ref', 'status', 'sourceLabel', 'packageLabel', 'roomName', 'checkIn', 'checkOut', 'nights', 'adults', 'children', 'partyArea', 'jblSpeaker',
-                'guestName', 'guestEmail', 'guestPhone', 'guestIdNo', 'country', 'couponCode', 'couponDiscount', 'totalAmount', 'commissionAmount', 'commissionTo', 'netAmount',
+                'guestName', 'guestEmail', 'guestPhone', 'guestIdNo', 'country', 'discountLabel', 'discountAmount', 'couponCode', 'couponDiscount', 'totalAmount', 'commissionAmount', 'commissionTo', 'netAmount',
                 'holdUntil', 'specialRequests', 'adminNotes', 'createdAt'];
             $cell = function ($v) {
                 $s = $v === null ? '' : Js::str($v);
@@ -800,7 +806,7 @@ final class App
                 $ids = is_string($req->q('rooms')) && $req->q('rooms') !== '' ? array_map('intval', explode(',', $req->q('rooms'))) : [];
                 $party = Bookings::partyAreaStatus($date, $end, $exclude);
                 $others = in_array($req->q('eventOthers'), ['rooms', 'private'], true) ? $req->q('eventOthers') : 'open';
-                $res->json(['ok' => !array_intersect($ids, array_keys($busy)), 'kind' => 'event', 'nights' => 0, 'lines' => [], 'total' => 0, 'stay' => 0, 'couponDiscount' => 0,
+                $res->json(['ok' => !array_intersect($ids, array_keys($busy)), 'kind' => 'event', 'nights' => 0, 'lines' => [], 'total' => 0, 'stay' => 0, 'discount' => null, 'couponDiscount' => 0,
                     'listRates' => [], 'partyArea' => $party, 'capacity' => null, 'rooms' => $ids, 'busy' => array_map('intval', array_keys($busy)),
                     'closed' => Closures::clashes($date, $end, 'event', $exclude),
                     // when the party closes the date, the bookings already on it
@@ -848,7 +854,7 @@ final class App
                 $roomList = array_values($all);
                 $room = $roomList[0] ?? $room;
             }
-            $quote = Bookings::quote($kind, $room, $pkg, $n, $adults, $children, $party, Js::truthy($req->q('jblSpeaker')), $rates, $roomList, $plan, $whole);
+            $quote = Bookings::quote($kind, $room, $pkg, $n, $adults, $children, $party, Js::truthy($req->q('jblSpeaker')), $rates, $roomList, $plan, $whole, $checkIn);
             // editing a booking that used a coupon: it comes off the new room charge again
             $couponOff = 0;
             $eb = $exclude ? Bookings::getBooking($exclude) : null;
@@ -856,7 +862,7 @@ final class App
                 $cp = Coupons::find($eb['couponCode']);
                 $couponOff = min($quote['total'], $cp ? Coupons::discountOn($cp['type'], (int) $cp['value'], $quote['stay']) : $eb['couponDiscount']);
             }
-            $out = ['ok' => true, 'kind' => $kind, 'nights' => $n, 'lines' => $quote['lines'], 'total' => $quote['total'] - $couponOff, 'stay' => $quote['stay'], 'couponDiscount' => $couponOff,
+            $out = ['ok' => true, 'kind' => $kind, 'nights' => $n, 'lines' => $quote['lines'], 'total' => $quote['total'] - $couponOff, 'stay' => $quote['stay'], 'discount' => $quote['discount'], 'couponDiscount' => $couponOff,
                 // several rooms: the room rate is a night for all of them together
                 'listRates' => $kind === 'room' ? ['room' => Bookings::roomsPrice($roomList, $plan, $whole)] : ['adult' => $pkg['priceAdult'], 'child' => $pkg['priceChild']],
                 'mealPlan' => $kind === 'room' ? $plan : '', 'wholeRooms' => $whole ? array_column($roomList, 'id') : [],
@@ -1105,6 +1111,7 @@ final class App
             'labels' => Bookings::labels(),
             'packages' => array_map(fn ($o) => array_diff_key($o, ['active' => 0, 'sort' => 0]), Bookings::listPackages()),
             'prices' => Bookings::prices(),
+            'discount' => Discount::boot(), // the Rate sheet discount (book.js takes it off like Bookings::quote)
             'payment' => Bookings::paymentInfo(),
             'serviceCharge' => Pos::servicePct(),
             'groupMax' => ['adults' => Bookings::MAX_GROUP_ADULTS, 'children' => Bookings::MAX_GROUP_CHILDREN],

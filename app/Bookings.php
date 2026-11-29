@@ -918,16 +918,20 @@ final class Bookings
      * is per adult and per child per night (a day visit: per person). The party area and JBL
      * speaker are per night (per day for a day visit). $rates: rates agreed with the guest
      * ['room', 'adult', 'child'], null = the price list. Returns ['lines' => [['label', 'unit',
-     * 'list', 'detail', 'amount', 'stay'], …], 'stay' (the room charge, which coupons apply to), 'total'].
+     * 'list', 'detail', 'amount', 'stay'], …] (at full price), 'discount' (Discount::on, or null),
+     * 'stay' (the room charge after the discount, which coupons apply to), 'total' (after the discount)].
      * $rooms: every room of a room booking that holds several (else $room is its one room).
+     * $checkIn (the first night, or a day visit's date): with it, the Rate sheet discount ($discount,
+     * null = the one set now) comes off the room charge at price-list rates for the nights in its
+     * period. Rates agreed with the guest and the extras are not discounted. Without it, no discount.
      */
-    public static function quote(string $kind, ?array $room, ?array $pkg, int $nights, int $adults, int $children, bool $partyArea, bool $jblSpeaker, array $rates = [], array $rooms = [], string $plan = 'RO', ?array $whole = null): array
+    public static function quote(string $kind, ?array $room, ?array $pkg, int $nights, int $adults, int $children, bool $partyArea, bool $jblSpeaker, array $rates = [], array $rooms = [], string $plan = 'RO', ?array $whole = null, ?string $checkIn = null, ?array $discount = null): array
     {
         $prices = self::prices();
         $count = fn (int $n, string $one, string $many) => $n . ' ' . ($n === 1 ? $one : $many);
         $line = fn (string $label, int $unit, int $list, string $detail, int $amount, bool $stay) => ['label' => $label, 'unit' => $unit, 'list' => $list, 'detail' => $detail, 'amount' => $amount, 'stay' => $stay];
         $lines = [];
-        if ($kind === 'event') return ['lines' => [], 'stay' => 0, 'total' => 0]; // an agreed price, typed in
+        if ($kind === 'event') return ['lines' => [], 'discount' => null, 'stay' => 0, 'total' => 0]; // an agreed price, typed in
         if ($kind === 'room') {
             $all = count($rooms) > 1 ? $rooms : ($room ? [$room] : []);
             $plan = isset(self::MEAL_PLANS[$plan]) ? $plan : 'RO';
@@ -968,7 +972,11 @@ final class Bookings
         if ($partyArea && $kind !== 'day_out') $lines[] = $line('Party area', $prices['partyArea'], $prices['partyArea'], $per, $prices['partyArea'] * $units, false);
         if ($jblSpeaker) $lines[] = $line('JBL speaker', $prices['jblSpeaker'], $prices['jblSpeaker'], $per, $prices['jblSpeaker'] * $units, false);
         $stay = array_sum(array_map(fn ($l) => $l['stay'] ? $l['amount'] : 0, $lines));
-        return ['lines' => $lines, 'stay' => $stay, 'total' => array_sum(array_column($lines, 'amount'))];
+        // the Rate sheet discount: off the room charge at price-list rates (not agreed ones), for the nights in its period
+        $listStay = array_sum(array_map(fn ($l) => $l['stay'] && $l['unit'] === $l['list'] ? $l['amount'] : 0, $lines));
+        $disc = $checkIn !== null ? Discount::on($discount ?? Discount::get(), $listStay, $checkIn, $nights, $kind === 'day_out') : null;
+        $off = $disc['amount'] ?? 0;
+        return ['lines' => $lines, 'discount' => $disc, 'stay' => $stay - $off, 'total' => array_sum(array_column($lines, 'amount')) - $off];
     }
 
     /**
@@ -1342,14 +1350,16 @@ final class Bookings
         $rates = $admin && !$isBlock && $kind !== 'event' ? self::ratesInput($in, $kind, $room, $pkg, [], $rooms, $plan, $whole) : ['room' => null, 'adult' => null, 'child' => null];
         $commission = $admin && !$isBlock ? self::commissionInput($in, []) : ['type' => '', 'value' => 0, 'to' => ''];
         $coupon = $isBlock ? '' : Coupons::normalize($in['couponCode'] ?? '');
-        $quote = self::quote($kind, $room, $pkg, $nights, $adults, $children, $partyArea, $jblSpeaker, $rates, $rooms, $plan, $whole);
+        $quote = self::quote($kind, $room, $pkg, $nights, $adults, $children, $partyArea, $jblSpeaker, $rates, $rooms, $plan, $whole, $checkIn);
         $total = $quote['total'];
+        $disc = $quote['discount']; // the Rate sheet discount, kept with the booking
         if ($admin && array_key_exists('totalAmount', $in) && $in['totalAmount'] !== '' && $in['totalAmount'] !== null) {
             $t = self::int($in['totalAmount'], 0, 100000000);
             if ($t === null) throw new BookingError('Total amount must be a whole number.');
             $total = $t;
+            $disc = null; // a total typed by hand is the price
         }
-        if ($isBlock) $total = 0;
+        if ($isBlock) { $total = 0; $disc = null; }
         $stayBase = min($quote['stay'], $total); // the room charge a coupon comes off
 
         $row = [
@@ -1380,6 +1390,9 @@ final class Bookings
             'rate_child' => $rates['child'],
             'coupon_code' => '',
             'coupon_discount' => 0,
+            'discount_rate' => $disc['rate'] ?? 0,
+            'discount_label' => $disc ? $disc['label'] : '',
+            'discount_amount' => $disc['amount'] ?? 0,
             'commission_type' => $commission['type'],
             'commission_value' => $commission['value'],
             'commission_to' => $commission['to'],
@@ -1684,11 +1697,19 @@ final class Bookings
             $v = self::int($patch['totalAmount'], 0, 100000000);
             if ($v === null) throw new BookingError('Total amount must be a whole number.');
             $sets['total_amount'] = $v;
-        } elseif (($roomsChanged || array_intersect(array_merge(['package', 'package_id', 'room_id', 'nights', 'party_area', 'jbl_speaker', 'rate_room', 'rate_adult', 'rate_child', 'meal_plan', 'whole_category_id'], $kind === 'room' ? [] : ['adults', 'children']), array_keys($sets))) && !$isBlock && $kind !== 'event') {
+            // a total typed by hand is the price: no discount shows on it any more
+            if ($cur['discountAmount'] > 0) $sets += ['discount_rate' => 0, 'discount_label' => '', 'discount_amount' => 0];
+        } elseif (($roomsChanged || array_intersect(array_merge(['package', 'package_id', 'room_id', 'nights', 'party_area', 'jbl_speaker', 'rate_room', 'rate_adult', 'rate_child', 'meal_plan', 'whole_category_id'], $kind === 'room' ? [] : ['adults', 'children']), array_keys($sets))
+                // new dates change which nights the Rate sheet discount covers
+                || (isset($sets['check_in']) && ($cur['discountAmount'] > 0 || Discount::get()['rate'] > 0))) && !$isBlock && $kind !== 'event') {
             // (a party keeps its agreed price)
             // what is being priced changed and no explicit total: re-price (a room's price doesn't depend on its guests)
-            $q = self::quote($kind, $room, $pkg, $sets['nights'] ?? $cur['nights'], $adults, $children, $partyArea, $jbl, $rates, $roomList, $plan, $whole);
+            $q = self::quote($kind, $room, $pkg, $sets['nights'] ?? $cur['nights'], $adults, $children, $partyArea, $jbl, $rates, $roomList, $plan, $whole, $checkIn);
             $total = $q['total'];
+            $d = $q['discount'];
+            if (($d['amount'] ?? 0) !== $cur['discountAmount'] || ($d['rate'] ?? 0) !== $cur['discountRate']) {
+                $sets += ['discount_rate' => $d['rate'] ?? 0, 'discount_label' => $d ? $d['label'] : '', 'discount_amount' => $d['amount'] ?? 0];
+            }
             if ($cur['couponCode'] !== '') {
                 // the coupon used when booking comes off the new room charge
                 $c = Coupons::find($cur['couponCode']);
@@ -1841,6 +1862,10 @@ final class Bookings
                 : ['room' => null, 'adult' => self::intOrNull($b['pkg_price_adult'] ?? null), 'child' => self::intOrNull($b['pkg_price_child'] ?? null)],
             'couponCode' => (string) ($b['coupon_code'] ?? ''),
             'couponDiscount' => (int) ($b['coupon_discount'] ?? 0),
+            // the Rate sheet discount it was booked with (Discount.php), already out of totalAmount
+            'discountRate' => (int) ($b['discount_rate'] ?? 0),
+            'discountLabel' => (string) ($b['discount_label'] ?? ''),
+            'discountAmount' => (int) ($b['discount_amount'] ?? 0),
             'commission' => $commission,
             'netAmount' => (int) $b['total_amount'] - $commission['amount'], // what the resort keeps of the stay price
             'holdUntil' => ($b['hold_until'] ?? null) ?: null,
@@ -1920,7 +1945,8 @@ final class Bookings
         $cat = $b['wholeCategory'] ? self::getCategory($b['wholeCategoryId']) : null;
         $whole = $cat && !$cat['whole'] ? ['whole' => ['code' => '', 'label' => 'Whole', 'capacity' => 0, 'prices' => $cat['wholePrices']]] + $cat : $cat;
         $q = self::quote($b['kind'], $room, $pkg, $b['nights'], $b['adults'], $b['children'], $b['partyArea'], $b['jblSpeaker'], $b['rates'], $rooms, $b['mealPlan'] ?: 'RO', $whole);
-        $gross = $b['totalAmount'] + $b['couponDiscount'];
+        // the lines at full price (no check-in date: no discount); the booking's own discount and coupon follow them
+        $gross = $b['totalAmount'] + $b['couponDiscount'] + $b['discountAmount'];
         if ($q['total'] === $gross && ($b['kind'] !== 'room' || $room)) return $q['lines'];
         $when = $b['kind'] === 'day_out' ? '1 day' : $b['nights'] . ' night' . ($b['nights'] === 1 ? '' : 's');
         return [['label' => $b['place'] ?: $b['packageLabel'], 'unit' => 0, 'list' => 0, 'detail' => $when, 'amount' => $gross, 'stay' => true]];

@@ -319,6 +319,7 @@ final class Confirmations
             'time' => $b['kind'] === 'event' ? (string) $b['arrivalTime'] : '',
             'extras' => array_values(array_filter([$b['partyArea'] && $b['kind'] !== 'event' ? 'Party area' : '', $b['jblSpeaker'] ? 'JBL speaker' : ''])),
             'lines' => $lines,
+            'discount' => $b['discountAmount'] ? ['label' => Discount::describe($b['discountLabel'], $b['discountRate']), 'amount' => $b['discountAmount']] : null,
             'couponCode' => $b['couponCode'],
             'couponDiscount' => $b['couponDiscount'],
             'total' => $b['totalAmount'],

@@ -962,6 +962,7 @@
       ? `<div><small>${label}</small>${money(agreed)}${per} <span class="src">list ${money(list)}${list > agreed ? ` · −${Math.round(((list - agreed) / list) * 100)}%` : ''}</span></div>` : '');
     if (b.kind === 'room') out.push(rate('Agreed rate', r.room, l.room));
     else { out.push(rate('Agreed adult rate', r.adult, l.adult)); out.push(rate('Agreed child rate', r.child, l.child)); }
+    if (b.discountAmount) out.push(`<div><small>${esc(b.discountLabel || 'Discount')}</small>${b.discountRate}% off <span class="src">− ${money(b.discountAmount)} off the room charge (Rate sheet discount)</span></div>`);
     if (b.couponCode) out.push(`<div><small>Coupon</small>${esc(b.couponCode)} <span class="src">− ${money(b.couponDiscount)} off the room charge</span></div>`);
     const c = b.commission || {};
     if (c.type) {

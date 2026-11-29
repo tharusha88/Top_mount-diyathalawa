@@ -168,6 +168,9 @@ final class Content
             'ssr.maps' => $e($ct['maps']),
             'ssr.wa' => $ct['whatsapp'] !== '' ? 'https://wa.me/' . $e($ct['whatsapp']) : '#',
             'ssr.socials' => implode('', array_map(fn ($x) => '<a href="' . $e($x['href']) . '" target="_blank" rel="noopener">' . $e($x['label'] ?? '') . ' ' . $ext . '</a>', $ct['socials'])),
+            // the round icons on the left edge (render.js: data-contact="social-icons"); only profiles with an icon
+            'ssr.socialIcons' => implode('', array_map(fn ($x) => '<a class="srail__btn srail__btn--' . preg_replace('/[^a-z]/', '', strtolower((string) $x['icon'])) . '" href="' . $e($x['href']) . '" target="_blank" rel="noopener" aria-label="' . $e($x['label'] ?? '') . ' (opens in a new tab)">'
+                . '<svg aria-hidden="true"><use href="#i-' . $e($x['icon']) . '"/></svg></a>', array_filter($ct['socials'], fn ($x) => !empty($x['icon'])))),
         ];
 
         // highlights
@@ -257,7 +260,33 @@ final class Content
             . '<blockquote><p>“' . $e($r['quote'] ?? '') . '”</p></blockquote>'
             . '<figcaption><b>' . $e($r['guest'] ?? '') . '</b><span>' . implode(' · ', array_map($e, array_filter([$r['stay'] ?? '', $r['source'] ?? '', $r['date'] ?? '', $r['rating'] ?? '']))) . '</span></figcaption>'
             . '</figure>', $reviews, array_keys($reviews)));
+
+        // the hero's offer (render.js: data-render="offer"), left out once it has ended; a trailing % is set smaller
+        $o = self::offer();
+        $theme = $o === null ? '' : strtolower((string) preg_replace('/[^a-z]/i', '', (string) ($o['theme'] ?? '')));
+        $t['ssr.offer'] = $o === null ? '' : '<div class="hero__offer' . ($theme !== '' ? " hero__offer--$theme" : '') . '" data-render="offer" data-hero-fade>'
+            . '<a class="hoffer" href="' . $e($o['href'] ?? '/book?go=rooms') . '">'
+            . '<span class="hoffer__when">' . $e($o['when'] ?? '') . '</span>'
+            . '<span class="hoffer__orn" aria-hidden="true"></span>'
+            . '<b class="hoffer__deal">' . preg_replace('/%$/', '<small>%</small>', $e($o['deal'])) . '</b> '
+            . '<span class="hoffer__tail">' . $e($o['tail'] ?? '') . '</span>'
+            . '<span class="hoffer__text">' . $e($o['text'] ?? '') . '</span>'
+            . '<span class="hoffer__cta"><span>' . $e($o['cta'] ?? '') . '</span> <svg class="i-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-5.5-6 6 6-6 6"/></svg></span>'
+            . '</a></div>';
         return $t;
+    }
+
+    /** content.js's offer while it runs (until the end of its `until` day, resort time), else null. */
+    public static function offer(): ?array
+    {
+        $o = self::get()['offer'] ?? null;
+        if (!is_array($o) || empty($o['deal'])) return null;
+        $until = (string) ($o['until'] ?? '');
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $until)) {
+            $tz = new \DateTimeZone(Config::get()['timezone']);
+            if (new \DateTimeImmutable('now', $tz) > new \DateTimeImmutable("$until 23:59:59", $tz)) return null;
+        }
+        return $o;
     }
 
     /** Leave the guest reviews section out of the page while content.js has no verified reviews. */

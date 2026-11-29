@@ -14,9 +14,32 @@ window.TMR_CONTENT = {
     whatsapp: '94777368264',
     address: ['122/1A, Pahala Kadurugamuwa Road', 'Diyatalawa, Sri Lanka'],
     mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Top+Mountain+Resort+Diyatalawa',
-    // Add the resort's real profiles here, e.g. { label: 'Instagram', href: 'https://instagram.com/...' }.
-    // The footer only shows this group when at least one link exists.
-    socials: []
+    // The resort's own profiles: the footer's "Follow" links and the round icons fixed to the left edge
+    // (both hidden when this is empty). icon = a symbol in views/index.html's icon set: facebook, instagram, tiktok.
+    socials: [
+      { label: 'Facebook', href: 'https://www.facebook.com/topmountainresortlk', icon: 'facebook' },
+      { label: 'Instagram', href: 'https://www.instagram.com/top_mountain_resort/', icon: 'instagram' },
+      { label: 'TikTok', href: 'https://www.tiktok.com/@topmountainresort', icon: 'tiktok' }
+    ]
+  },
+
+  /*
+    Offer: a small ivory tag above the hero heading on phones and tablets, an invitation card at the
+    hero's right on wide screens. deal = the large figure (a trailing % is set smaller); tail = the
+    words after it. It comes down by itself after `until` (the end of that day, resort time); delete
+    it to take it down sooner. Wording from the resort's December 2026 Christmas flyer.
+    theme: 'christmas' adds a fir sprig with holly, gold glints and cranberry accents
+    (public/assets/seasonal); leave it out for a plain card.
+  */
+  offer: {
+    theme: 'christmas',
+    when: 'This December',
+    deal: '20%',
+    tail: 'off for Christmas',
+    text: 'Celebrate the festive season with a relaxing mountain getaway at Top Mountain Resort.',
+    cta: 'Book your holiday stay',
+    href: '/book?go=rooms',
+    until: '2026-12-31'
   },
 
   /*

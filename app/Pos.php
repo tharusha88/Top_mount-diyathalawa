@@ -911,7 +911,8 @@ final class Pos
                 'place' => $b['place'], 'rooms' => array_column($b['rooms'], 'name'), 'guestName' => $b['guestName'],
                 'checkIn' => $b['checkIn'], 'checkOut' => $b['checkOut'], 'nights' => $b['nights'], 'adults' => $b['adults'], 'children' => $b['children'],
                 'extras' => array_values(array_filter([$b['partyArea'] ? 'Party area' : '', $b['jblSpeaker'] ? 'JBL speaker' : ''])),
-                // a coupon used when booking is already off the amount
+                // the Rate sheet discount and a coupon used when booking are already off the amount
+                'discountRate' => $b['discountRate'], 'discountLabel' => $b['discountLabel'], 'discountAmount' => $b['discountAmount'],
                 'couponCode' => $b['couponCode'], 'couponDiscount' => $b['couponDiscount'],
                 'amount' => self::stayAmount($b),
             ], $bookings)),

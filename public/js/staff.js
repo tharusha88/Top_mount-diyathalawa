@@ -237,7 +237,7 @@ window.YDStaff = (function () {
 
   /** "Price: Adult LKR 13,000 (list LKR 15,000) × 2 adults × 1 night = LKR 26,000" from a /check answer. */
   const priceLine = (r, money) => (r.lines && r.lines.length
-    ? `Price: ${r.lines.map((l) => `${l.label} ${money(l.unit)}${l.list && l.list !== l.unit ? ` (list ${money(l.list)})` : ''} × ${l.detail}`).join(' + ')}${r.couponDiscount ? ` − coupon ${money(r.couponDiscount)}` : ''} = ${money(r.total)}` : '');
+    ? `Price: ${r.lines.map((l) => `${l.label} ${money(l.unit)}${l.list && l.list !== l.unit ? ` (list ${money(l.list)})` : ''} × ${l.detail}`).join(' + ')}${r.discount ? ` − ${r.discount.label} ${r.discount.rate}% ${money(r.discount.amount)}` : ''}${r.couponDiscount ? ` − coupon ${money(r.couponDiscount)}` : ''} = ${money(r.total)}` : '');
 
   // ---------- invoice / receipt dialog ----------
   const waNumber = (phone) => String(phone || '').replace(/\D/g, '').replace(/^0/, '94');
