@@ -13,7 +13,7 @@ window.TMR_CONTENT = {
     // The same hotline number, as used for WhatsApp in the resort's other site build.
     whatsapp: '94777368264',
     address: ['122/1A, Pahala Kadurugamuwa Road', 'Diyatalawa, Sri Lanka'],
-    mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Top+Mountain+Resort+Diyatalawa',
+    mapsUrl: 'https://www.google.com/maps?cid=3784628709306732209',
     // The resort's own profiles: the footer's "Follow" links and the round icons fixed to the left edge
     // (both hidden when this is empty). icon = a symbol in views/index.html's icon set: facebook, instagram, tiktok.
     socials: [
@@ -168,6 +168,7 @@ window.TMR_CONTENT = {
 
   location: [
     ['Town', 'Diyatalawa'],
+    ['Railway station', '2.3 km · 6 min'],
     ['Close by', 'Bandarawela'],
     ['Day trips', 'Ella · Horton Plains'],
     ['Tea-estate trails', 'Outside your door']

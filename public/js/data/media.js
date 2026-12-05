@@ -1801,6 +1801,20 @@ window.TMR_MEDIA = {
    "h": 4000,
    "alt": "Living room with sofas",
    "color": "#8c817f"
+  },
+  "route-map": {
+   "base": "assets/media/img/route-map",
+   "widths": [
+    480,
+    800,
+    1200,
+    1376
+   ],
+   "fallback": "assets/media/img/route-map-1200.jpg",
+   "w": 1376,
+   "h": 768,
+   "alt": "Illustrated route map from Diyatalawa Railway Station past Base Hospital Diyatalawa to Top Mountain Resort: 2.3 km, 6 minutes by car or motorbike, 30 minutes walking",
+   "color": "#dcddd3"
   }
  },
  "videos": {

@@ -134,7 +134,8 @@ final class Config
                 'mapQuery' => self::env('RESORT_MAP_QUERY', 'Top Mountain Resort, Diyatalawa, Sri Lanka'),
                 // the resort's exact spot as "latitude,longitude" (empty = search for RESORT_MAP_QUERY)
                 'mapCoords' => self::env('RESORT_MAP_COORDS', ''),
-                'mapPlace' => self::env('RESORT_MAP_PLACE', 'https://www.google.com/maps/search/?api=1&query=Top+Mountain+Resort+Diyatalawa'),
+                'mapPlace' => self::env('RESORT_MAP_PLACE', 'https://www.google.com/maps?cid=3784628709306732209'),
+                'mapEmbed' => self::env('RESORT_MAP_EMBED', 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d15846.902160564514!2d80.93886565471959!3d6.803205457953805!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3ae471fa440b7a39%3A0x3485b3c260f90eb1!2sTop%20Mountain%20Resort!5e0!3m2!1sen!2slk!4v1796492170838!5m2!1sen!2slk'),
                 'plusCode' => self::env('RESORT_PLUS_CODE', ''),
                 'facebook' => self::env('RESORT_FACEBOOK', ''),
                 'instagram' => self::env('RESORT_INSTAGRAM', ''),
@@ -167,7 +168,9 @@ final class Config
             'plusCode' => $s['plusCode'],
             'place' => preg_match('#^https://#', $s['mapPlace']) ? $s['mapPlace'] : 'https://www.google.com/maps/search/?api=1&query=' . $q,
             'directions' => 'https://www.google.com/maps/dir/?api=1&destination=' . ($ll ? Js::encodeURIComponent($at) : $q),
-            'embed' => 'https://www.google.com/maps?q=' . $q . ($ll ? '&ll=' . $at . '&z=15' : '') . '&output=embed',
+            'embed' => (!$ll && preg_match('#^https://www\.google\.com/maps/embed\?#', $s['mapEmbed'] ?? ''))
+                ? $s['mapEmbed']
+                : 'https://www.google.com/maps?q=' . $q . ($ll ? '&ll=' . $at . '&z=15' : '') . '&output=embed',
         ];
     }
 }

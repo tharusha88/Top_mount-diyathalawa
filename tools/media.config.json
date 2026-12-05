@@ -4,7 +4,8 @@
   "sources": {
     "new": "D:/Projects/New folder",
     "res": "D:/Projects/New folder/Resourses",
-    "legacy": "D:/Projects/top-mountain-resort/assets"
+    "legacy": "D:/Projects/top-mountain-resort/assets",
+    "local": "tools/sources"
   },
 
   "output": {
@@ -152,7 +153,8 @@
     "room-128-03": { "src": "new:Room Photo/128 Room/ed7d3d25e20095ea1d3b417566912a8f.JPG", "alt": "Room with three beds", "widths": [480, 800, 1200, 1800] },
     "room-rose-01": { "src": "new:Room Photo/Rose Bungalow/a7e53c38ba8c530dcd2984cf1bb18d78.JPG", "alt": "Twin beds", "widths": [480, 800, 1200, 1800] },
     "room-rose-02": { "src": "new:Room Photo/Rose Bungalow/abace5445d9e677597cab9957b1694a8.JPG", "alt": "Dining table", "widths": [480, 800, 1200, 1800] },
-    "room-rose-03": { "src": "new:Room Photo/Rose Bungalow/bc697d6a780c4415857964c2e165a886.JPG", "alt": "Living room with sofas", "widths": [480, 800, 1200, 1800] }
+    "room-rose-03": { "src": "new:Room Photo/Rose Bungalow/bc697d6a780c4415857964c2e165a886.JPG", "alt": "Living room with sofas", "widths": [480, 800, 1200, 1800] },
+    "route-map":    { "src": "local:route-map.jpg", "alt": "Illustrated route map from Diyatalawa Railway Station past Base Hospital Diyatalawa to Top Mountain Resort: 2.3 km, 6 minutes by car or motorbike, 30 minutes walking", "webpQuality": 88, "jpgQuality": 88 }
   },
 
   "videos": {

@@ -52,6 +52,10 @@
       </ul>
     </nav>
     <div class="nav__actions">
+      <a class="nav__map" data-contact="maps" href="{{ssr.maps}}" target="_blank" rel="noopener" aria-label="Directions on Google Maps">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.8-6.5-11a6.5 6.5 0 1 1 13 0c0 5.2-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.4"/></svg>
+        <span class="nav__map-label">Map</span>
+      </a>
       <a class="btn btn--nav" href="/book?go=rooms">Book now</a>
       <button type="button" class="nav__toggle" aria-expanded="false" aria-controls="menu">
         <span class="nav__toggle-label">Menu</span>
@@ -72,7 +76,10 @@
     </ol>
   </nav>
   <div class="menu__foot">
-    <a class="btn btn--solid btn--block" href="/book?go=rooms">Book your stay <svg class="i-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-5.5-6 6 6-6 6"/></svg></a>
+    <div class="menu__ctas">
+      <a class="btn btn--solid btn--block" href="/book?go=rooms">Book your stay <svg class="i-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-5.5-6 6 6-6 6"/></svg></a>
+      <a class="btn btn--outline btn--block" data-contact="maps" href="{{ssr.maps}}" target="_blank" rel="noopener">Get directions <svg class="i-ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 16.5 7.5M9 7h8v8"/></svg></a>
+    </div>
     <div class="menu__contact">
       <p class="eyebrow">Hotline</p>
       <div class="menu__phones" data-contact="phones">{{ssr.phones}}</div>
@@ -350,7 +357,41 @@
         <a class="btn btn--outline" data-contact="tel" href="{{ssr.tel}}">Call <span data-contact="tel-label">{{ssr.telLabel}}</span></a>
       </div>
     </div>
-    <dl class="loc__facts" data-render="location">{{ssr.location}}</dl>
+    <dl class="loc__facts" data-render="location" data-fade>{{ssr.location}}</dl>
+  </div>
+
+  <div class="wrap loc__maps">
+    <figure class="loc__map" data-fade>
+      <button type="button" class="loc-map__btn" data-route-map aria-label="View full-screen route map from Diyatalawa Railway Station to Top Mountain Resort">
+        <span class="loc-map__img" data-img="route-map" data-sizes="(min-width: 800px) 45vw, calc(100vw - 40px)">{{ssr.routeMap}}</span>
+        <span class="loc-map__zoom" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M15 4h5v5M9 20H4v-5M20 4l-6 6M4 20l6-6"/></svg>
+          <span>Full map</span>
+        </span>
+      </button>
+      <figcaption class="loc-map__cap">
+        <p class="loc-map__summary"><span>Route Guide</span> From Diyatalawa Station · 2.3 km · 6 min drive</p>
+        <button type="button" class="link-arrow loc-map__dir" data-route-map>Enlarge map</button>
+      </figcaption>
+    </figure>
+
+    <figure class="loc__map loc__map--embed" data-fade>
+      <div class="loc-map__frame">
+        <iframe
+          src="{{site.mapEmbed}}"
+          title="Top Mountain Resort on Google Maps"
+          width="600"
+          height="450"
+          style="border:0;"
+          allowfullscreen=""
+          loading="lazy"
+          referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      </div>
+      <figcaption class="loc-map__cap">
+        <p class="loc-map__summary"><span>Live Map</span> Top Mountain Resort, Diyatalawa</p>
+        <a class="link-arrow loc-map__dir" data-contact="maps" href="{{ssr.maps}}" target="_blank" rel="noopener">Google Maps <svg class="i-ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 16.5 7.5M9 7h8v8"/></svg></a>
+      </figcaption>
+    </figure>
   </div>
 
   <div class="near">
@@ -456,7 +497,14 @@
       <div class="foot__col foot__visit" data-fade>
         <h3>Visit</h3>
         <address data-contact="address">{{ssr.address}}</address>
-        <a class="foot__go" data-contact="maps" href="{{ssr.maps}}" target="_blank" rel="noopener">Directions <svg class="i-ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 16.5 7.5M9 7h8v8"/></svg></a>
+        <a class="foot__go" data-contact="maps" href="{{ssr.maps}}" target="_blank" rel="noopener">Google Maps <svg class="i-ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 16.5 7.5M9 7h8v8"/></svg></a>
+        <button type="button" class="foot-map" data-route-map aria-label="View route map from Diyatalawa Railway Station to Top Mountain Resort (2.3 km, 6 min drive)">
+          <span class="foot-map__img" data-img="route-map" data-sizes="(min-width: 900px) 260px, (min-width: 600px) 30vw, 88vw" data-decorative></span>
+          <span class="foot-map__bar" aria-hidden="true">
+            <span class="foot-map__tag">Route map · 2.3 km</span>
+            <span class="foot-map__zoom">Expand</span>
+          </span>
+        </button>
       </div>
     </div>
 
@@ -476,11 +524,14 @@
 </svg>
 <nav class="srail" aria-label="Top Mountain Resort on social media" data-contact="social-icons">{{ssr.socialIcons}}</nav>
 
-<!-- phone contact bar: call or WhatsApp the resort from anywhere on the page (phones and small tablets only) -->
-<div class="mbar" role="group" aria-label="Call or book">
+<!-- phone contact bar: call, map or book from anywhere on the page (phones and small tablets only) -->
+<div class="mbar" role="group" aria-label="Call, directions or book">
   <a class="mbar__btn mbar__btn--call" data-contact="tel" href="{{ssr.tel}}">
     <span class="mbar__ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5.5 3.5h3l1.6 4.3-2 1.3a11 11 0 0 0 6.8 6.8l1.3-2 4.3 1.6v3a2 2 0 0 1-2.2 2A17.5 17.5 0 0 1 3.5 5.7a2 2 0 0 1 2-2.2Z"/></svg></span>
     <span class="mbar__label">Call now</span>
+  </a>
+  <a class="mbar__pin" data-contact="maps" href="{{ssr.maps}}" target="_blank" rel="noopener" aria-label="Directions on Google Maps">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.8-6.5-11a6.5 6.5 0 1 1 13 0c0 5.2-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.4"/></svg>
   </a>
   <a class="mbar__btn mbar__btn--book" href="/book?go=rooms">
     <span class="mbar__ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg></span>

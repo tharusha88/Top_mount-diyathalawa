@@ -267,6 +267,8 @@
 .bk-policy__body > :last-child { margin-bottom: 0; }
 
 .bk-foot { padding: 30px var(--gutter) 40px; text-align: center; font-size: 0.8rem; color: var(--ink-soft); }
+.bk-foot__map { color: inherit; text-decoration: underline; text-decoration-color: rgba(41, 45, 40, 0.28); text-underline-offset: 3px; transition: color 0.25s, text-decoration-color 0.25s; }
+.bk-foot__map:hover { color: var(--pine-700, #294B3A); text-decoration-color: currentColor; }
 .bk-foot__credit { display: block; margin-top: 6px; }
 .bk-foot__credit:empty { display: none; }
 .bk-foot__credit .powered { font-weight: 700; color: inherit; }

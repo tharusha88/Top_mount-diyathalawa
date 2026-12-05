@@ -59,7 +59,8 @@ def resolve(ref, sources):
     prefix, _, rel = ref.partition(":")
     if prefix not in sources:
         raise SystemExit(f"Unknown source prefix '{prefix}' in '{ref}'")
-    path = Path(sources[prefix]) / rel
+    base = Path(sources[prefix])
+    path = (base if base.is_absolute() else ROOT / base) / rel
     if not path.exists():
         raise SystemExit(f"Missing source file: {path}")
     return path
@@ -157,16 +158,18 @@ def build_image(key, spec, cfg, sources, ffmpeg, force, tmpdir):
     widths = sorted(set(widths))
     fb_w = min(cfg["fallbackWidth"], w)
 
+    webp_q = spec.get("webpQuality", cfg["webpQuality"])
+    jpg_q = spec.get("jpgQuality", cfg["jpgQuality"])
     outputs = [out_dir / f"{key}-{x}.webp" for x in widths] + [out_dir / f"{key}-{fb_w}.jpg"]
     if stale(outputs, inputs, force):
         for x in widths:
             r = im if x == w else im.resize((x, round(h * x / w)), Image.LANCZOS)
             dest = out_dir / f"{key}-{x}.webp"
-            r.save(part_path(dest), "WEBP", quality=cfg["webpQuality"], method=6)
+            r.save(part_path(dest), "WEBP", quality=webp_q, method=6)
             swap_in(part_path(dest), dest)
         r = im if fb_w == w else im.resize((fb_w, round(h * fb_w / w)), Image.LANCZOS)
         dest = out_dir / f"{key}-{fb_w}.jpg"
-        r.save(part_path(dest), "JPEG", quality=cfg["jpgQuality"], optimize=True, progressive=True)
+        r.save(part_path(dest), "JPEG", quality=jpg_q, optimize=True, progressive=True)
         swap_in(part_path(dest), dest)
         print(f"  img  {key:20s} {w}x{h} -> {widths}")
     else:

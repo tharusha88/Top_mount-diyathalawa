@@ -675,6 +675,18 @@
     openLb(nearbyList(), +b.dataset.place, pBtns);
   }));
 
+  /* route map (location section & footer): opens full-screen in the lightbox with Google Maps directions */
+  $$('[data-route-map]').forEach(btn => btn.addEventListener('click', () => {
+    const mediaBtn = (btn.closest('.loc__map') && $('.loc-map__btn', btn.closest('.loc__map'))) || btn;
+    openLb([{
+      key: 'route-map',
+      title: 'Getting to Top Mountain Resort',
+      meta: 'From Diyatalawa Railway Station · 2.3 km',
+      desc: '6 min by car or motorbike (30 min walk) via Base Hospital Diyatalawa and Haputalegama Road.',
+      link: (C.contact && C.contact.mapsUrl) || ''
+    }], 0, [mediaBtn]);
+  }));
+
   /* ================= NEARBY RAIL ================= */
   const rail = $('.rail');
   if (rail) {

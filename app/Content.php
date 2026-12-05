@@ -235,6 +235,7 @@ final class Content
 
         // location & nearby
         $t['ssr.location'] = implode('', array_map(fn ($kv) => '<div><dt>' . $e($kv[0] ?? '') . '</dt><dd>' . $e($kv[1] ?? '') . '</dd></div>', array_filter($C['location'] ?? [], 'is_array')));
+        $t['ssr.routeMap'] = self::picture('route-map', ['sizes' => '(min-width: 800px) 45vw, calc(100vw - 40px)']);
         $near = self::nearby();
         $kms = array_map(fn ($n) => $n['km'] ?? 0, $near);
         $t['ssr.nearbyCount'] = (string) count($near);
